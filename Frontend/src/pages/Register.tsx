@@ -187,15 +187,14 @@ export default function Register() {
               <span className="icon">📱</span>
               <input
                 type="tel"
-                placeholder="Teléfono (opcional, 10 dígitos)"
+                placeholder="Teléfono (opcional)"
+                aria-label="Teléfono de 10 dígitos, opcional, para recibir recordatorios por Telegram"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value.replace(/[^0-9]/g, ""))}
                 inputMode="numeric"
                 maxLength={10}
               />
-              <span className="field-help">
-                Opcional. Solo sirve para recibir tus recordatorios por Telegram; si lo escribes, te pediremos comprobarlo con el bot de Telegram.
-              </span>
+              <span className="field-help">Solo para Telegram · 10 dígitos</span>
             </div>
             <div className="field-group">
               <span className="icon">🔒</span>
