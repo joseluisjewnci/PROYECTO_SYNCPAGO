@@ -96,12 +96,26 @@
 .field-group input:focus        { border-color: var(--blue-mid); }
 .field-group input::placeholder { color: var(--gray-300); }
 
-/* Pista corta bajo un campo */
+/* Pista corta del teléfono: en pantallas angostas va bajo el campo (texto completo);
+   en pantallas más anchas va dentro del campo, a la derecha, y se oculta cuando la persona empieza a escribir. */
 .field-help {
   display: block;
   font-size: 0.75rem;
   color: var(--gray-500);
   margin-top: 3px;
+}
+.field-help-dentro { display: none; }
+@media (min-width: 480px) {
+  .field-help-bajo { display: none; }
+  .field-help-dentro {
+    display: block;
+    position: absolute;
+    right: 12px; top: 20px;
+    transform: translateY(-50%);
+    margin-top: 0;
+    pointer-events: none;
+  }
+  .field-group input:not(:placeholder-shown) ~ .field-help-dentro { display: none; }
 }
 
 .field-error {

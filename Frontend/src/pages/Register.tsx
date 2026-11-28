@@ -194,7 +194,8 @@ export default function Register() {
                 inputMode="numeric"
                 maxLength={10}
               />
-              <span className="field-help">Solo para Telegram · 10 dígitos</span>
+              <span className="field-help field-help-bajo">Solo para Telegram · 10 dígitos</span>
+              <span className="field-help field-help-dentro" aria-hidden="true">Para Telegram</span>
             </div>
             <div className="field-group">
               <span className="icon">🔒</span>
