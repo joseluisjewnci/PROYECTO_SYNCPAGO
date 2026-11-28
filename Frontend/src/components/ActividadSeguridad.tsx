@@ -50,7 +50,8 @@ export default function ActividadSeguridad() {
       {!error && eventos === null && <p>Cargando...</p>}
       {eventos !== null && eventos.length === 0 && <p style={{ color: "var(--gray-400)" }}>Todavía no hay actividad registrada.</p>}
       {eventos !== null && eventos.length > 0 && (
-        <table className="data-table">
+        <div className="actividad-scroll">
+        <table className="tabla-actividad">
           <thead>
             <tr>
               <th>Fecha</th>
@@ -62,14 +63,15 @@ export default function ActividadSeguridad() {
           <tbody>
             {eventos.map((e, i) => (
               <tr key={e.fecha + e.tipo + i}>
-                <td>{formatDateTime(e.fecha)}</td>
-                <td title={e.detalle ?? ""}>{TEXTOS[e.tipo] ?? e.tipo}</td>
-                <td><span className={`badge ${e.exito ? "badge-green" : "badge-red"}`}>{e.exito ? "Correcto" : "Fallido"}</span></td>
-                <td>{e.ip ?? "-"}</td>
+                <td data-label="Fecha">{formatDateTime(e.fecha)}</td>
+                <td data-label="Evento" title={e.detalle ?? ""}>{TEXTOS[e.tipo] ?? e.tipo}</td>
+                <td data-label="Resultado"><span className={`badge ${e.exito ? "badge-green" : "badge-red"}`}>{e.exito ? "Correcto" : "Fallido"}</span></td>
+                <td data-label="IP">{e.ip ?? "-"}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );
