@@ -132,7 +132,7 @@ def vincular_telegram(db: Session, chat_id: int, codigo: str) -> Tuple[bool, str
     db.execute(text("UPDATE usuarios SET telegram_chat_id = :chat, telegram_activo = TRUE WHERE id_usuario = :id_usuario;"), {"chat": chat_id, "id_usuario": id_usuario})
     db.commit()
     registrar_evento("TELEGRAM_VINCULADO", id_usuario=id_usuario, detalle="Cuenta de Telegram vinculada")
-    # Si el teléfono aún no está verificado, el bot pide compartir el contacto para comprobarlo (opcional)
+    # Si el teléfono aún no está verificado, el bot pide compartir el contacto como último paso de la vinculación  # MODIFICADO - TELEGRAM
     return True, "Listo, " + str(fila["nombre"]).split(" ")[0] + ": tu Telegram quedó vinculado a SYNCPAGO y recibirás tus recordatorios aquí.\n\nSi no fuiste tú, escribe /detener.", not fila["telefono_verificado"]
 
 
@@ -163,7 +163,7 @@ def procesar_contacto_telegram(db: Session, chat_id: int, telefono: str) -> Tupl
     db.execute(text("UPDATE usuarios SET telefono = :telefono, telefono_verificado = TRUE WHERE id_usuario = :id_usuario;"), {"telefono": telefono, "id_usuario": usuario["id_usuario"]})
     db.commit()
     registrar_evento("TELEFONO_VERIFICADO", id_usuario=usuario["id_usuario"], detalle="Verificado con Telegram")
-    return "Número verificado ✓. Ya aparece como verificado en SYNCPAGO.", None
+    return "Número verificado ✓. Telegram y tu número ya quedaron confirmados en SYNCPAGO.", None  # MODIFICADO - TELEGRAM
 
 
 def cambiar_activo_telegram(db: Session, id_usuario: int, activo: bool) -> None:

@@ -63,7 +63,8 @@ def procesar_actualizacion(update: dict) -> None:
             db.close()
         enviar_mensaje(chat_id, respuesta)
         if exito and pedir_numero:
-            enviar_mensaje(chat_id, "Si quieres verificar también tu número de teléfono, pulsa el botón (opcional).", BOTON_CONTACTO)
+            # MODIFICADO - TELEGRAM: el número se pide como último paso para dejar confirmados Telegram y el teléfono
+            enviar_mensaje(chat_id, "Último paso: pulsa el botón «Compartir mi número» para confirmar tu teléfono y terminar.", BOTON_CONTACTO)
         return
 
     if texto.startswith("/detener"):
