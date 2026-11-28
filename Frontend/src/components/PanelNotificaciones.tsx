@@ -56,10 +56,10 @@ export default function PanelNotificaciones() {
       try {
         const nuevo = await notificacionesService.estado();
         setEstado(nuevo);
-        const listo = esperaTelefono ? nuevo.telefono.verificado : nuevo.telegram.vinculado;
+        const listo = esperaTelefono ? nuevo.telegram.vinculado && nuevo.telefono.verificado : nuevo.telegram.vinculado;
         if (listo) {
           setEsperandoTelegram(false);
-          mostrarToast(esperaTelefono ? "Número verificado ✓" : "Telegram vinculado ✓");
+          mostrarToast(esperaTelefono ? "Telegram y número confirmados ✓" : "Telegram vinculado ✓");
         }
       } catch {
         // se reintenta en el siguiente ciclo
@@ -179,13 +179,18 @@ export default function PanelNotificaciones() {
             <p>
               {telegram.vinculado
                 ? "Tu cuenta de Telegram está vinculada. Los recordatorios de tus gastos pendientes llegarán a tu chat con el bot."
-                : "Vincula tu cuenta de Telegram para recibir tus recordatorios. Se abre el bot, pulsas «Iniciar» y listo; el bot te ofrecerá además comprobar tu número (opcional)."}
+                : "Vincula tu cuenta de Telegram para recibir tus recordatorios. Se abre el bot, pulsas «Iniciar» y luego «Compartir mi número»: así quedan confirmados Telegram y tu teléfono."}
             </p>
+            {telegram.vinculado && !estado.telefono.verificado && !esperandoTelegram && (
+              <div className="info-box">
+                Falta un paso: abre el bot y pulsa «Compartir mi número» para confirmar tu teléfono. Usa el botón «Verificar mi número» de arriba.
+              </div>
+            )}
             {esperandoTelegram && (
-              <div className="info-box">{esperaTelefono ? "Esperando que compartas tu número en Telegram..." : "Esperando que pulses «Iniciar» en Telegram..."}</div>
+              <div className="info-box">{esperaTelefono ? "Esperando que pulses «Iniciar» y compartas tu número en Telegram..." : "Esperando que pulses «Iniciar» en Telegram..."}</div>
             )}
             <div style={separacion}>
-              <button className="btn-guardar-presupuesto" onClick={() => abrirTelegram(false)} disabled={ocupado}>
+              <button className="btn-guardar-presupuesto" onClick={() => abrirTelegram(!estado.telefono.verificado)} disabled={ocupado}>
                 {telegram.vinculado ? "Vincular otra cuenta" : "Vincular Telegram"}
               </button>
               {telegram.vinculado && (
