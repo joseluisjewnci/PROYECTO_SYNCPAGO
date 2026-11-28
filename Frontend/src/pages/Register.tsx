@@ -99,7 +99,7 @@ export default function Register() {
             <h1>Verifica tu correo</h1>
             <div className="info-box">{`Te enviamos un código de 6 dígitos a ${correo}. Escríbelo abajo; es válido por ${pendiente.expira_minutos} minutos. Si no lo ves, revisa la carpeta de spam.`}</div>
             <form onSubmit={handleVerificar}>
-              <div className={`field-group${error ? " error" : ""}`}>
+              <div className="field-group">
                 <span className="icon">✉</span>
                 <input
                   type="text"
@@ -110,7 +110,6 @@ export default function Register() {
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value.replace(/[^0-9]/g, ""))}
                 />
-                {error && <span className="field-error">{error}</span>}
               </div>
               {pendiente.requiere_telegram && (
                 <>
@@ -122,7 +121,7 @@ export default function Register() {
                     <span className="icon">✈</span>
                     <input
                       type="text"
-                      placeholder="Código de Telegram (8 caracteres)"
+                      placeholder="Código de Telegram"
                       maxLength={8}
                       autoComplete="off"
                       value={tokenTelegram}
@@ -130,6 +129,12 @@ export default function Register() {
                     />
                   </div>
                 </>
+              )}
+              {/* El mensaje sale debajo de todos los campos, justo encima del botón */}
+              {error && (
+                <div className="field-group error">
+                  <span className="field-error" role="alert">{error}</span>
+                </div>
               )}
               <button className="btn-primary" type="submit" disabled={cargando}>
                 {cargando ? "Verificando..." : "Verificar código"}
@@ -188,6 +193,9 @@ export default function Register() {
                 inputMode="numeric"
                 maxLength={10}
               />
+              <span className="field-help">
+                Opcional. Solo sirve para recibir tus recordatorios por Telegram; si lo escribes, te pediremos comprobarlo con el bot de Telegram.
+              </span>
             </div>
             <div className="field-group">
               <span className="icon">🔒</span>
