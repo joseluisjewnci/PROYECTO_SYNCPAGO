@@ -40,8 +40,15 @@
   padding: 0 12px;
 }
 .presupuesto-prefix { color: var(--gray-400); font-weight: 700; margin-right: 4px; }
-.presupuesto-input-wrap input {
+.presupuesto-input-wrap { transition: border-color 0.2s; }
+/* El borde azul al enfocar va en el contenedor (con el $ adentro), no en el input */
+.presupuesto-input-wrap:focus-within { border-color: var(--blue-mid); }
+/* Más específico que ".form-field input" para que el input no dibuje su propio recuadro */
+.form-field .presupuesto-input-wrap input,
+.form-field .presupuesto-input-wrap input:focus {
   border: none;
+  outline: none;
+  background: transparent;
   padding: 10px 0;
   width: 100%;
   font-size: 0.9rem;
