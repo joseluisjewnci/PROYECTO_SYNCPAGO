@@ -42,3 +42,47 @@
   border-radius: 10px;
   margin-left: 8px;
 }
+
+/* Actividad de seguridad: tabla en pantallas grandes; en celular cada movimiento es una tarjeta (sin desbordarse) */
+.actividad-scroll { overflow-x: auto; margin-top: 12px; }
+.tabla-actividad { width: 100%; border-collapse: collapse; }
+.tabla-actividad th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gray-500);
+  border-bottom: 2px solid var(--gray-100);
+}
+.tabla-actividad td {
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--gray-100);
+  vertical-align: middle;
+}
+.tabla-actividad tr:last-child td { border-bottom: none; }
+
+@media (max-width: 600px) {
+  .tabla-actividad thead { display: none; }
+  .tabla-actividad, .tabla-actividad tbody, .tabla-actividad tr { display: block; width: 100%; }
+  .tabla-actividad tr { padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+  .tabla-actividad tr:last-child { border-bottom: none; }
+  .tabla-actividad td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+    border: none;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .tabla-actividad td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gray-500);
+    text-align: left;
+  }
+}
