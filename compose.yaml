@@ -1,0 +1,57 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: syncpago-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - syncpago_datos:/var/lib/postgresql/data
+      - ./Database/01_CREACION_DE_TABLAS.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ./Database/02_FUNCIONES_DISPARADORES.sql:/docker-entrypoint-initdb.d/02.sql:ro
+      - ./Database/07_FUNCION_VENCIDOS.sql:/docker-entrypoint-initdb.d/03.sql:ro
+      - ./Database/09_SEGURIDAD_COLUMNAS.sql:/docker-entrypoint-initdb.d/04.sql:ro
+      - ./Database/10_NOTIFICACIONES_COLUMNAS.sql:/docker-entrypoint-initdb.d/05.sql:ro
+      - ./Database/11_AUDITORIA_EVENTOS.sql:/docker-entrypoint-initdb.d/06.sql:ro
+      - ./Database/12_INACTIVIDAD_Y_PURGA.sql:/docker-entrypoint-initdb.d/07.sql:ro
+      - ./Database/13_ZONA_HORARIA_VENCIDOS.sql:/docker-entrypoint-initdb.d/08.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: syncpago-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000/api/v1
+    container_name: syncpago-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  syncpago_datos:
