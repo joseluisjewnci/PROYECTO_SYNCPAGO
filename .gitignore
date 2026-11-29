@@ -1,0 +1,38 @@
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node.js
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Bases de datos y respaldos locales
+*.sqlite3
+*.db
+*.dump
+*.dump.enc
+
+# Logs
+*.log
+logs/
+
+# Docker
+.docker/
+
+# IDE y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
