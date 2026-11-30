@@ -1,6 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+
 def obtener_alertas_recordatorios(db: Session, id_usuario: int):
     sql = text("""
         SELECT u.nombre AS usuario, tg.detalle AS gasto, g.fecha_vencimiento, 

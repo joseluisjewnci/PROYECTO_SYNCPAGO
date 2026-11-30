@@ -1,6 +1,8 @@
 from datetime import date, datetime
+
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
 
 def obtener_presupuesto_disponible(db: Session, id_usuario: int):
     # Se excluyen los gastos cancelados del total_gastado y del disponible:
@@ -26,7 +28,7 @@ def registrar_o_actualizar_finanzas(
     id_usuario: int,
     entrada_dinero: float,
     presupuesto_gastos: float,
-    fecha: str = None
+    fecha: str | None = None
 ):
     fecha_dt = datetime.strptime(fecha, "%Y-%m-%d").date() if fecha else date.today()
 

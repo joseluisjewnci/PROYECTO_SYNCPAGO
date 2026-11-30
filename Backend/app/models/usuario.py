@@ -1,5 +1,15 @@
 from datetime import datetime
-from sqlalchemy import Boolean, Column, BigInteger, SmallInteger, String, Text, TIMESTAMP, text # MODIFICADO - RETENCION
+
+from sqlalchemy import (  # MODIFICADO - RETENCION
+    TIMESTAMP,
+    BigInteger,
+    Boolean,
+    Column,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 

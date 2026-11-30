@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
-from app.utils.auth import get_usuario_actual
 from app.controllers.gasto_controller import gasto_es_del_usuario
 from app.controllers.trazabilidad_controller import obtener_historial_gasto
-from app.utils.response import response_success, response_error, response_error_servidor
+from app.utils.auth import get_usuario_actual
+from app.utils.response import response_error, response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/trazabilidad",
@@ -23,5 +24,5 @@ def consultar_historial(id_gasto: int, db: Session = Depends(get_db), usuario_ac
             data=historial,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar el historial del gasto", error)

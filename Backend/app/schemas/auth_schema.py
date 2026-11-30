@@ -6,9 +6,10 @@
 # estructura, complejidad y formato de las credenciales de los usuarios.
 # ==============================================================================
 
-from pydantic import BaseModel, Field, field_validator
-from typing import Optional
 import re
+
+from pydantic import BaseModel, Field, field_validator
+
 
 def _validar_contrasena_segura(v: str) -> str:
     # Mínimo 8 caracteres, una mayúscula y un número este se usa en registro y recuperación
@@ -63,7 +64,7 @@ class UserRegister(AuthBase):
         max_length=128,
         description="Contraseña de acceso. Debe cumplir con políticas de complejidad activa [3]."
     )
-    telefono: Optional[str] = Field(
+    telefono: str | None = Field(
         default=None,
         max_length=20,
         description="Teléfono opcional del usuario: exactamente 10 dígitos numéricos."
@@ -151,7 +152,7 @@ class TokenPayload(BaseModel):
     DTO para validar el contenido decodificado del JWT en las rutas protegidas.
     Garantiza que el token contenga la identidad válida del usuario en cada petición [3].
     """
-    id_usuario: Optional[int] = Field(default=None, description="ID del usuario extraído del payload del token.")
+    id_usuario: int | None = Field(default=None, description="ID del usuario extraído del payload del token.")
 
 
 def _validar_codigo_6(v):
@@ -166,7 +167,7 @@ class RegistroConfirmar(BaseModel):
     # Paso 2 del registro: el sobre del paso 1 y el código de 6 dígitos que llegó al correo.
     token_pendiente: str = Field(..., min_length=1, max_length=4000)
     codigo: str = Field(..., max_length=20)
-    token_telegram: Optional[str] = Field(default=None, max_length=20)  # MODIFICADO - TELEGRAM (ahora es un código corto de 8 caracteres)
+    token_telegram: str | None = Field(default=None, max_length=20)  # MODIFICADO - TELEGRAM (ahora es un código corto de 8 caracteres)
 
     @field_validator('token_pendiente', 'token_telegram')
     @classmethod

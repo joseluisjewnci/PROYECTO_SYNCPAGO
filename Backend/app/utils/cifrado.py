@@ -6,7 +6,6 @@
 # Si alguien copia la base de datos, sin la clave no puede leer los tokens.
 import base64
 import hashlib
-from typing import Optional
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -23,7 +22,7 @@ def cifrar_texto(texto: str) -> str:
     return _fernet().encrypt(texto.encode("utf-8")).decode("utf-8")
 
 
-def descifrar_texto(cifrado: Optional[str]) -> Optional[str]:
+def descifrar_texto(cifrado: str | None) -> str | None:
     # None si no hay texto o si no se puede descifrar
     if not cifrado:
         return None

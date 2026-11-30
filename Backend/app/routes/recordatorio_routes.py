@@ -1,16 +1,17 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
-from app.utils.auth import get_usuario_actual, es_propietario
 from app.controllers.gasto_controller import gasto_es_del_usuario
 from app.controllers.notificacion_controller import programar_sincronizacion_gasto
 from app.controllers.recordatorio_controller import (
+    actualizar_tiempo_antelacion,
     obtener_alertas_recordatorios,
     obtener_recordatorio_por_gasto,
-    actualizar_tiempo_antelacion,
-    obtener_recordatorios_usuario
+    obtener_recordatorios_usuario,
 )
-from app.utils.response import response_success, response_error, response_error_servidor
+from app.utils.auth import es_propietario, get_usuario_actual
+from app.utils.response import response_error, response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/recordatorios",
@@ -27,7 +28,7 @@ def listar_alertas(db: Session = Depends(get_db), usuario_actual: dict = Depends
             data=alertas,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar las alertas", error)
 
 # =========================================================
@@ -44,7 +45,7 @@ def listar_recordatorios_usuario(id_usuario: int, db: Session = Depends(get_db),
             data=recordatorios,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar los recordatorios del usuario", error)
 
 @router.get("/gasto/{id_gasto}")
@@ -64,7 +65,7 @@ def consultar_recordatorio_gasto(id_gasto: int, db: Session = Depends(get_db), u
             data=recordatorio,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar el recordatorio del gasto", error)
 
 @router.patch("/gasto/{id_gasto}")
@@ -96,5 +97,5 @@ def editar_tiempo_antelacion(
             data=actualizado,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al actualizar el tiempo de antelación", error)

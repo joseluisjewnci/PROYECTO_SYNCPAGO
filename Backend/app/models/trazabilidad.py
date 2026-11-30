@@ -1,7 +1,10 @@
 from datetime import datetime
-from sqlalchemy import Column, BigInteger, String, ForeignKey, TIMESTAMP
+
+from sqlalchemy import TIMESTAMP, BigInteger, Column, ForeignKey, String
 from sqlalchemy.sql import func
+
 from app.config.database import Base
+
 
 class Trazabilidad(Base):
     __tablename__ = "trazabilidad"

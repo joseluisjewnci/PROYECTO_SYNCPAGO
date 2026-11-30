@@ -4,20 +4,32 @@
 # Todo es voluntario y se identifica SIEMPRE por el usuario de la sesión (nunca por un id que mande el cliente):
 # los avisos de un usuario solo pueden ir al Telegram y al calendario que ese mismo usuario vinculó.
 import threading
-from datetime import datetime, timedelta, timezone
-from typing import List, Optional, Tuple
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config.settings import GOOGLE_ACTIVO, TELEGRAM_ACTIVO, TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USUARIO, VINCULO_TELEGRAM_MINUTOS, ZONA_HORARIA
+from app.config.settings import (
+    GOOGLE_ACTIVO,
+    TELEGRAM_ACTIVO,
+    TELEGRAM_BOT_TOKEN,
+    TELEGRAM_BOT_USUARIO,
+    VINCULO_TELEGRAM_MINUTOS,
+    ZONA_HORARIA,
+)
 from app.utils import google_calendar as google
 from app.utils.auditoria import registrar_evento
 from app.utils.cifrado import cifrar_texto, descifrar_texto
 from app.utils.rate_limit import marcar_usado, registrar_intento
 from app.utils.telegram_api import TelegramBloqueado, enviar_mensaje
-from app.utils.telegram_vinculo import crear_codigo_telefono, crear_codigo_vinculo, firma_valida, leer_codigo_vinculo, recordar_chat_telefono  # MODIFICADO - TELEGRAM
+from app.utils.telegram_vinculo import (  # MODIFICADO - TELEGRAM
+    crear_codigo_telefono,
+    crear_codigo_vinculo,
+    firma_valida,
+    leer_codigo_vinculo,
+    recordar_chat_telefono,
+)
 from app.utils.tokens import crear_token, generar_jti, validar_token
 
 CLASES_VALIDAS = ("vital", "entretenimiento", "varios")
@@ -36,12 +48,12 @@ def _ahora_local() -> datetime:
     # Las fechas de la BD no llevan zona horaria: se comparan contra la hora de ZONA_HORARIA (sin zona)
     try:
         return datetime.now(ZoneInfo(ZONA_HORARIA)).replace(tzinfo=None)
-    except Exception:
+    except ZoneInfoNotFoundError:
         # Windows sin base de zonas (pip install tzdata la agrega): se usa UTC-5 como respaldo
         return datetime.now(timezone(timedelta(hours=-5))).replace(tzinfo=None)
 
 
-def _clases_a_lista(texto: Optional[str]) -> List[str]:
+def _clases_a_lista(texto: str | None) -> list[str]:
     return [c for c in (texto or "").split(",") if c in CLASES_VALIDAS]
 
 
@@ -49,7 +61,7 @@ def telegram_disponible() -> bool:
     return bool(TELEGRAM_ACTIVO and TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USUARIO)
 
 
-def _fila_usuario(db: Session, id_usuario: int) -> Optional[dict]:
+def _fila_usuario(db: Session, id_usuario: int) -> dict | None:
     fila = db.execute(text(
         "SELECT id_usuario, nombre, telefono, telefono_verificado, telegram_chat_id, telegram_activo, notif_clases, google_refresh_token, google_calendario_id "
         "FROM usuarios WHERE id_usuario = :id_usuario;"
@@ -86,7 +98,7 @@ def obtener_estado(db: Session, id_usuario: int) -> dict:
     }
 
 
-def guardar_preferencias(db: Session, id_usuario: int, clases: List[str]) -> List[str]:
+def guardar_preferencias(db: Session, id_usuario: int, clases: list[str]) -> list[str]:
     limpias = []
     for clase in clases:
         if clase not in CLASES_VALIDAS:
@@ -112,7 +124,7 @@ def crear_enlace_telegram(db: Session, id_usuario: int) -> dict:
     return {"url": "https://t.me/" + TELEGRAM_BOT_USUARIO + "?start=" + codigo, "expira_minutos": VINCULO_TELEGRAM_MINUTOS}
 
 
-def vincular_telegram(db: Session, chat_id: int, codigo: str) -> Tuple[bool, str, bool]:
+def vincular_telegram(db: Session, chat_id: int, codigo: str) -> tuple[bool, str, bool]:
     # Lo llama el BOT cuando alguien pulsa "Iniciar" con un código. Devuelve (éxito, mensaje para el chat, ¿pedir el número?).
     if not registrar_intento("vinculo-chat:" + str(chat_id), 10, 600):
         return False, "Demasiados intentos. Espera unos minutos.", False
@@ -120,7 +132,7 @@ def vincular_telegram(db: Session, chat_id: int, codigo: str) -> Tuple[bool, str
     if not leido:
         return False, "El enlace no es válido. Genera uno nuevo desde SYNCPAGO (Recordatorios).", False
     id_usuario, vence, cuerpo, firma = leido
-    if vence < int(datetime.now(timezone.utc).timestamp()):
+    if vence < int(datetime.now(UTC).timestamp()):
         return False, "El enlace venció. Genera uno nuevo desde SYNCPAGO (Recordatorios).", False
     fila = _fila_usuario(db, id_usuario)
     # La firma incluye el chat actual del usuario: si ya se usó este enlace, el chat cambió y no coincide
@@ -141,7 +153,7 @@ def _ultimos_10(telefono) -> str:
     return digitos[-10:]
 
 
-def procesar_contacto_telegram(db: Session, chat_id: int, telefono: str) -> Tuple[str, Optional[str]]:
+def procesar_contacto_telegram(db: Session, chat_id: int, telefono: str) -> tuple[str, str | None]:
     # Lo llama el BOT cuando alguien comparte SU contacto (Telegram garantiza que el número es el de esa cuenta).
     # Devuelve (mensaje, token). El token solo existe en el flujo del REGISTRO (la cuenta aún no existe).
     telefono = _ultimos_10(telefono)
@@ -196,7 +208,7 @@ def enviar_prueba_telegram(db: Session, id_usuario: int) -> None:
     except TelegramBloqueado:
         desvincular_telegram(db, id_usuario)
         raise ErrorNotificacion("Telegram no permite escribirte (bloqueaste el bot). Vuelve a vincular tu cuenta.", "TELEGRAM_BLOCKED", 409)
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise ErrorNotificacion("No se pudo contactar a Telegram. Intenta de nuevo.", "TELEGRAM_FAILED", 502)
 
 
@@ -219,7 +231,7 @@ def _texto_recordatorio(fila: dict, ahora: datetime) -> str:
     ])
 
 
-def enviar_recordatorios_telegram(db: Session, ahora: Optional[datetime] = None) -> int:
+def enviar_recordatorios_telegram(db: Session, ahora: datetime | None = None) -> int:
     ahora = ahora or _ahora_local()
     # Hora del aviso = vencimiento - tiempo_antelacion. Se avisa si ya llegó esa hora, el gasto sigue pendiente
     # y todavía no vence, y NO se avisó ya para ese mismo instante (si se edita el gasto, el instante cambia).
@@ -248,7 +260,7 @@ def enviar_recordatorios_telegram(db: Session, ahora: Optional[datetime] = None)
             db.execute(text("UPDATE usuarios SET telegram_activo = FALSE, telegram_chat_id = NULL WHERE id_usuario = :id_usuario;"), {"id_usuario": fila["id_usuario"]})
             db.commit()
             continue
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("Telegram: no se pudo enviar un recordatorio:", type(error).__name__)  # se reintenta en el siguiente minuto
             continue
         db.execute(text("UPDATE recordatorio SET telegram_notificado_para = :para WHERE id_recordatorio = :id;"), {"para": fila["fecha_notificacion"], "id": fila["id_recordatorio"]})
@@ -307,7 +319,7 @@ def desconectar_google(db: Session, id_usuario: int) -> None:
             if fila["google_calendario_id"]:
                 # Se borra SOLO el calendario "SYNCPAGO" que creó la aplicación (y con él sus eventos)
                 google.borrar_calendario(google.token_de_acceso(id_usuario, refresco), fila["google_calendario_id"])
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("Google Calendar: no se pudo borrar el calendario al desconectar:", type(error).__name__)
         google.revocar(refresco)
     _limpiar_conexion_google(db, id_usuario)
@@ -320,7 +332,7 @@ def desconectar_google(db: Session, id_usuario: int) -> None:
 # Relación gasto -> evento: el ID del evento se DERIVA del id_gasto (ver google_calendar.id_evento).
 # Por eso "crear", "editar" y "reprogramar" son la misma operación (guardar) y nunca duplican,
 # y para borrar basta con el id del gasto. Pagado o cancelado -> el evento se borra.
-def _credenciales_google(db: Session, fila: dict) -> Optional[Tuple[str, str]]:
+def _credenciales_google(db: Session, fila: dict) -> tuple[str, str] | None:
     refresco = descifrar_texto(fila["google_refresh_token"])
     if not refresco:
         return None  # no conectado (o la clave de cifrado cambió)
@@ -338,7 +350,7 @@ def _credenciales_google(db: Session, fila: dict) -> Optional[Tuple[str, str]]:
     return acceso, calendario_id
 
 
-def _datos_gasto(db: Session, id_gasto: int) -> Optional[dict]:
+def _datos_gasto(db: Session, id_gasto: int) -> dict | None:
     fila = db.execute(text(
         "SELECT g.id_gasto, g.fecha_vencimiento, g.precio, g.estado, tg.detalle, tg.clase, tg.id_usuario, "
         "COALESCE((SELECT r.tiempo_antelacion FROM recordatorio r WHERE r.id_gasto = g.id_gasto ORDER BY r.id_recordatorio DESC LIMIT 1), 120) AS tiempo_antelacion "
@@ -409,7 +421,7 @@ def _en_segundo_plano(funcion, *argumentos) -> None:
         db = SessionLocal()  # sesión propia: la de la petición ya se cerró
         try:
             funcion(db, *argumentos)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("Google Calendar: error al sincronizar:", type(error).__name__, str(error)[:120])
         finally:
             db.close()

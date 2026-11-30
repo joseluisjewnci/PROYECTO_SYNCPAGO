@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.config.settings import ZONA_HORARIA  # MODIFICADO - ZONA HORARIA
 
+
 def obtener_historial_gasto(db: Session, id_gasto: int):
     sql = text("""
         SELECT t.estado AS estado_registrado, 

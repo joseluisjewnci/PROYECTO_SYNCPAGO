@@ -1,25 +1,30 @@
 from datetime import datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
-from app.utils.auth import get_usuario_actual, es_propietario
 
 # Importación de los controladores (Se incluyó la función que faltaba)
 from app.controllers.gasto_controller import (
-    obtener_gastos_usuario,
-    obtener_detalles_todos_gastos,
-    crear_gasto,
     actualizar_estado_gasto,
     actualizar_gasto,
+    crear_gasto,
     eliminar_gasto,
+    gasto_es_del_usuario,
     marcar_gastos_vencidos,
+    obtener_detalles_todos_gastos,
+    obtener_gastos_usuario,
     obtener_gastos_usuario_por_clase,
     tipo_es_del_usuario,
-    gasto_es_del_usuario
+)
+from app.controllers.notificacion_controller import (
+    programar_quitar_evento,
+    programar_sincronizacion_gasto,
 )
 from app.controllers.usuario_controller import obtener_usuario
-from app.controllers.notificacion_controller import programar_sincronizacion_gasto, programar_quitar_evento
-from app.utils.response import response_success, response_error, response_error_servidor
+from app.utils.auth import es_propietario, get_usuario_actual
+from app.utils.response import response_error, response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/gastos",
@@ -56,7 +61,7 @@ def listar_gastos_usuario(id_usuario: int, db: Session = Depends(get_db), usuari
             data={"usuario": usuario, "gastos": gastos},
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar los gastos del usuario", error)
 
 # 2. OBTENER DETALLE DE TODOS LOS GASTOS GLOBALES (SELECT 2)
@@ -69,7 +74,7 @@ def listar_detalles_todos_gastos(db: Session = Depends(get_db), usuario_actual: 
             data=detalles,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al listar los detalles de los gastos", error)
 
 # 3. CREAR NUEVO GASTO (INSERT 4)
@@ -93,7 +98,7 @@ def registrar_gasto(
             data=nuevo,
             code=201
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al crear el gasto", error)
 
 # 4. ACTUALIZAR ESTADO DE GASTO (UPDATE 5)
@@ -116,16 +121,16 @@ def cambiar_estado_gasto(id_gasto: int, estado: str, db: Session = Depends(get_d
             data=actualizado,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al actualizar el estado del gasto", error)
 
 # 5. EDITAR UN GASTO
 @router.patch("/{id_gasto}")
 def editar_gasto(
     id_gasto: int,
-    id_tipo: int = None,
-    fecha_vencimiento: str = None,
-    precio: float = None,
+    id_tipo: int | None = None,
+    fecha_vencimiento: str | None = None,
+    precio: float | None = None,
     db: Session = Depends(get_db),usuario_actual: dict = Depends(get_usuario_actual)
 ):
     try:
@@ -148,7 +153,7 @@ def editar_gasto(
             data=actualizado,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al editar el gasto", error)
 
 # 6. ELIMINAR GASTO (DELETE 6)
@@ -164,7 +169,7 @@ def borrar_gasto(id_gasto: int, db: Session = Depends(get_db), usuario_actual: d
             data={"id_gasto_eliminado": id_gasto},
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al eliminar el gasto", error)
 
 # 7. MARCAR MANUALMENTE LOS GASTOS VENCIDOS
@@ -177,7 +182,7 @@ def actualizar_vencidos_manual(db: Session = Depends(get_db)):
             data=None,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al actualizar los gastos vencidos", error)
 
 # 8. FILTRAR Y RESUMIR GASTOS POR CLASE
@@ -221,5 +226,5 @@ def filtrar_gastos_por_clase(id_usuario: int, clase: str, db: Session = Depends(
             },
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor(f"Error al filtrar los gastos por la clase '{clase}'", error)

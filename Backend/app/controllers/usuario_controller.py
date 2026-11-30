@@ -2,19 +2,42 @@ import hashlib
 import hmac
 import threading
 import time
-from typing import Optional
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from app.config.settings import ACCESS_TOKEN_MINUTOS, BLOQUEO_MINUTOS, CODIGO_MAX_INTENTOS, CODIGO_MINUTOS, MAX_INTENTOS_LOGIN, SECRET_KEY, SESION_MAXIMA_HORAS
-from app.utils.email_service import enviar_correo, plantilla_codigo
-from app.utils.rate_limit import permitir, liberar, registrar_intento, marcar_usado
-from app.utils.telegram_vinculo import chat_de_telefono, codigo_telefono_valido  # CREADA - TELEGRAM
-from app.utils.tokens import crear_token, validar_token, generar_codigo, generar_jti, huella_codigo, codigo_coincide
-from app.config.settings import TELEGRAM_BOT_USUARIO
+
+from app.config.settings import (
+    ACCESS_TOKEN_MINUTOS,
+    BLOQUEO_MINUTOS,
+    CODIGO_MAX_INTENTOS,
+    CODIGO_MINUTOS,
+    MAX_INTENTOS_LOGIN,
+    SECRET_KEY,
+    SESION_MAXIMA_HORAS,
+    TELEGRAM_BOT_USUARIO,
+)
 from app.controllers.notificacion_controller import telegram_disponible
 from app.utils.auditoria import registrar_evento
-from app.utils.security import cifrar_contrasena, verificar_contrasena, generar_sesion_id, hash_sesion_id
+from app.utils.email_service import enviar_correo, plantilla_codigo
+from app.utils.rate_limit import liberar, marcar_usado, permitir, registrar_intento
+from app.utils.security import (
+    cifrar_contrasena,
+    generar_sesion_id,
+    hash_sesion_id,
+    verificar_contrasena,
+)
+from app.utils.telegram_vinculo import (  # CREADA - TELEGRAM
+    chat_de_telefono,
+    codigo_telefono_valido,
+)
+from app.utils.tokens import (
+    codigo_coincide,
+    crear_token,
+    generar_codigo,
+    generar_jti,
+    huella_codigo,
+    validar_token,
+)
 
 # Hash de una contraseña inventada: hace que el login tarde lo mismo cuando el correo NO existe
 _HASH_FALSO = cifrar_contrasena("contrasena-inventada-solo-para-igualar-tiempos")
@@ -87,7 +110,7 @@ def registrar_nuevo_usuario(
     nombre: str,
     correo: str,
     contrasena: str,
-    telefono: str = None
+    telefono: str | None = None
 ):
     sql = text("""
         INSERT INTO usuarios (nombre, correo, contrasena, telefono)
@@ -184,7 +207,7 @@ def _enviar_codigo_en_segundo_plano(destino: str, asunto: str, titulo: str, intr
     def tarea():
         try:
             _enviar_codigo_por_correo(destino, asunto, titulo, introduccion, codigo)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("No se pudo enviar el correo de recuperación:", type(error).__name__, str(error)[:150])
             liberar(clave_limite)
     threading.Thread(target=tarea, daemon=True).start()
@@ -204,7 +227,7 @@ def _exigir_un_solo_uso(jti: str) -> None:
 # ---------------------------------------------------------
 # REGISTRO, PASO 1: validar datos y enviar el código al correo (NO inserta nada)
 # ---------------------------------------------------------
-def iniciar_registro(db: Session, nombre: str, correo: str, contrasena: str, telefono: Optional[str]):
+def iniciar_registro(db: Session, nombre: str, correo: str, contrasena: str, telefono: str | None):
     correo = (correo or "").strip().lower()
     if obtener_usuario_por_correo(db, correo):
         raise ErrorVerificacion("El correo electrónico ya se encuentra registrado", "EMAIL_ALREADY_EXISTS", 400)
@@ -231,7 +254,7 @@ def iniciar_registro(db: Session, nombre: str, correo: str, contrasena: str, tel
 
     try:
         _enviar_codigo_por_correo(correo, codigo + " es tu código de verificación de SYNCPAGO", "Verifica tu correo", "Usa este código para terminar tu registro en SYNCPAGO.", codigo)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         print("No se pudo enviar el correo de verificación:", type(error).__name__, str(error)[:150])
         liberar("registro:" + correo)
         raise ErrorVerificacion("No se pudo enviar el correo. Intenta de nuevo más tarde.", "EMAIL_SEND_FAILED", 502)
@@ -249,7 +272,7 @@ def iniciar_registro(db: Session, nombre: str, correo: str, contrasena: str, tel
 # ---------------------------------------------------------
 # REGISTRO, PASO 2: verificar el código y SOLO entonces crear la cuenta
 # ---------------------------------------------------------
-def confirmar_registro(db: Session, token_pendiente: str, codigo: str, token_telegram: Optional[str] = None):
+def confirmar_registro(db: Session, token_pendiente: str, codigo: str, token_telegram: str | None = None):
     pendiente = validar_token(token_pendiente, "registro_pendiente")
     if not pendiente or not pendiente.get("jti"):
         raise ErrorVerificacion("El código venció o el registro no es válido. Vuelve a llenar el formulario.", "REGISTRATION_EXPIRED", 400)

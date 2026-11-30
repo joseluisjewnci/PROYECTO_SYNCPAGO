@@ -1,25 +1,33 @@
 from datetime import datetime, timedelta  # CREADA - RETENCION
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.config.database import engine, Base, SessionLocal
 import app.models
-
-from app.routes.gasto_route import router as gasto_router
-from app.routes.usuario_routes import router as usuario_router
-from app.routes.recordatorio_routes import router as recordatorio_router
-from app.routes.finanzas_routes import router as finanzas_router
-from app.routes.trazabilidad_routes import router as trazabilidad_router
-from app.routes.tipo_gasto_routes import router as tipo_gasto_router
-from app.routes.notificaciones_routes import router as notificaciones_router
-from app.routes.seguridad_routes import router as seguridad_router
-from app.utils.auditoria import ip_cliente
+from app.config.database import Base, SessionLocal, engine
+from app.config.settings import (
+    CORS_ORIGINS,
+    CREAR_TABLAS,
+    ENTORNO,
+    IP_DESDE_PROXY,
+    TELEGRAM_ACTIVO,
+)
 from app.controllers.gasto_controller import marcar_gastos_vencidos
+from app.controllers.mantenimiento_controller import (
+    ejecutar_mantenimiento,  # CREADA - RETENCION
+)
 from app.controllers.notificacion_controller import enviar_recordatorios_telegram
-from app.controllers.mantenimiento_controller import ejecutar_mantenimiento  # CREADA - RETENCION
+from app.routes.finanzas_routes import router as finanzas_router
+from app.routes.gasto_route import router as gasto_router
+from app.routes.notificaciones_routes import router as notificaciones_router
+from app.routes.recordatorio_routes import router as recordatorio_router
+from app.routes.seguridad_routes import router as seguridad_router
+from app.routes.tipo_gasto_routes import router as tipo_gasto_router
+from app.routes.trazabilidad_routes import router as trazabilidad_router
+from app.routes.usuario_routes import router as usuario_router
+from app.utils.auditoria import ip_cliente
 from app.utils.telegram_bot import iniciar_bot_telegram
-from app.config.settings import ENTORNO, CORS_ORIGINS, CREAR_TABLAS, IP_DESDE_PROXY, TELEGRAM_ACTIVO
 
 try:
     with engine.connect() as connection:
@@ -31,24 +39,24 @@ try:
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT sesion_id, intentos_fallidos, bloqueado_hasta FROM usuarios LIMIT 0"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         print("FALTAN COLUMNAS DE SEGURIDAD: ejecuta Database/09_SEGURIDAD_COLUMNAS.sql en PostgreSQL (haz pg_dump antes)")
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT telegram_chat_id, telefono_verificado, telegram_activo, notif_clases, google_refresh_token, google_calendario_id FROM usuarios LIMIT 0"))
             connection.execute(text("SELECT telegram_notificado_para FROM recordatorio LIMIT 0"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         print("FALTAN COLUMNAS DE NOTIFICACIONES: ejecuta Database/10_NOTIFICACIONES_COLUMNAS.sql en PostgreSQL (haz pg_dump antes)")
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT id_evento, id_usuario, correo, tipo, exito, detalle, ip, fecha FROM eventos_seguridad LIMIT 0"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         print("FALTA LA TABLA DE AUDITORÍA: ejecuta Database/11_AUDITORIA_EVENTOS.sql en PostgreSQL (haz pg_dump antes). Mientras tanto la app funciona, pero no guarda eventos de seguridad.")
     # Verificación de solo lectura: ¿ya se ejecutó Database/12_INACTIVIDAD_Y_PURGA.sql? # CREADA - RETENCION
     try: # CREADA - RETENCION
         with engine.connect() as connection: # CREADA - RETENCION
             connection.execute(text("SELECT ultimo_login, aviso_inactividad_enviado FROM usuarios LIMIT 0")) # CREADA - RETENCION
-    except Exception: # CREADA - RETENCION
+    except Exception:  # noqa: BLE001 # CREADA - RETENCION
         print("FALTAN COLUMNAS DE INACTIVIDAD: ejecuta Database/12_INACTIVIDAD_Y_PURGA.sql en PostgreSQL (haz pg_dump antes). Sin ellas el inicio de sesión falla.") # CREADA - RETENCION
 except Exception as error:
     print(f"Error de conexión con PostgreSQL: {error}")
@@ -122,7 +130,7 @@ try:
         try:
             marcar_gastos_vencidos(db)
             print("Tarea programada: gastos vencidos actualizados")
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print(f"Error en la tarea de gastos vencidos: {error}")
         finally:
             db.close()
@@ -131,7 +139,7 @@ try:
         db = SessionLocal()
         try:
             enviar_recordatorios_telegram(db)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("Error en la tarea de recordatorios por Telegram:", type(error).__name__)
         finally:
             db.close()
@@ -140,7 +148,7 @@ try:
         db = SessionLocal()
         try:
             ejecutar_mantenimiento(db)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             print("Error en la tarea de mantenimiento:", type(error).__name__)
         finally:
             db.close()

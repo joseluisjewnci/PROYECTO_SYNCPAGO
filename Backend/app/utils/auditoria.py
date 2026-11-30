@@ -5,7 +5,6 @@
 #  3) Nunca rompe la operación principal: si no se puede guardar, solo avisa en consola.
 #  4) Los eventos que un atacante puede provocar sin límite se limitan con "limite_clave".
 from contextvars import ContextVar
-from typing import Optional
 
 from sqlalchemy import text
 
@@ -38,11 +37,11 @@ TIPOS = (
 
 def registrar_evento(
     tipo: str,
-    id_usuario: Optional[int] = None,
-    correo: Optional[str] = None,
+    id_usuario: int | None = None,
+    correo: str | None = None,
     exito: bool = True,
-    detalle: Optional[str] = None,
-    limite_clave: Optional[str] = None,
+    detalle: str | None = None,
+    limite_clave: str | None = None,
     limite_segundos: int = 1,
 ) -> None:
     # limite_clave: si se indica, solo se guarda un evento con esa clave cada "limite_segundos"
@@ -52,7 +51,9 @@ def registrar_evento(
     if limite_clave is not None and not permitir("auditoria:" + limite_clave, limite_segundos):
         return
     try:
-        from app.config.database import SessionLocal  # se importa aquí para evitar importaciones circulares
+        from app.config.database import (
+            SessionLocal,  # se importa aquí para evitar importaciones circulares
+        )
 
         db = SessionLocal()
         try:
@@ -73,7 +74,7 @@ def registrar_evento(
             db.commit()
         finally:
             db.close()
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         # Sin esto, un fallo de la auditoría tumbaría un inicio de sesión legítimo
         print("Auditoría: no se pudo guardar el evento", tipo, type(error).__name__)
 

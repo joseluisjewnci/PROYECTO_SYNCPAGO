@@ -1,12 +1,9 @@
 
-from typing import Any, Optional
-
 from datetime import date, datetime, time
-
 from decimal import Decimal
+from typing import Any
 
 from fastapi.responses import JSONResponse
-
 
 # =========================================================
 # CONVERTIR DATOS A FORMATO JSON
@@ -105,7 +102,7 @@ def response_error(
 
     mensaje: str,
 
-    error: Optional[str] = None,
+    error: str | None = None,
 
     code: int = 400,
 
@@ -137,7 +134,7 @@ def response_error(
 # =========================================================
 # RESPUESTA DE ERROR INTERNO (no filtra detalles al cliente)
 # =========================================================
-def response_error_servidor(mensaje: str, error: Optional[Exception] = None):
+def response_error_servidor(mensaje: str, error: Exception | None = None):
     # El detalle técnico va solo a la consola del servidor, NUNCA a la respuesta
     if error is not None:
         lineas = str(getattr(error, "orig", error)).splitlines()

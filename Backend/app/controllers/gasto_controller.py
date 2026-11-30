@@ -1,6 +1,8 @@
+from datetime import datetime
+
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from datetime import datetime
+
 
 # 1. Obtener gastos de un usuario específico
 def obtener_gastos_usuario(db: Session, id_usuario: int):
@@ -77,9 +79,9 @@ def eliminar_gasto(db: Session, id_gasto: int):
 def actualizar_gasto(
     db: Session,
     id_gasto: int,
-    id_tipo: int = None,
-    fecha_vencimiento: datetime = None,
-    precio: float = None
+    id_tipo: int | None = None,
+    fecha_vencimiento: datetime | None = None,
+    precio: float | None = None
 ):
     campos = []
     parametros = {"id_gasto": id_gasto}

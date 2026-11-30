@@ -1,24 +1,30 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
 from app.controllers.usuario_controller import (
-    registrar_nuevo_usuario, 
-    autenticar_usuario,
-    obtener_todos_usuarios,
-    obtener_usuario,
-    iniciar_registro,
-    confirmar_registro,
-    solicitar_recuperacion,
-    confirmar_recuperacion,
     ErrorVerificacion,
-    iniciar_sesion,
+    autenticar_usuario,
+    cambiar_contrasena,  # CREADA - SEGURIDAD
     cerrar_sesion,
+    confirmar_recuperacion,
+    confirmar_registro,
+    iniciar_registro,
+    iniciar_sesion,
+    obtener_usuario,
     renovar_sesion,
-    cambiar_contrasena  # CREADA - SEGURIDAD
+    solicitar_recuperacion,
 )
-from app.utils.response import response_success, response_error, response_error_servidor
-from app.utils.auth import get_sesion_actual, get_usuario_actual, es_propietario
-from app.schemas.auth_schema import UserRegister, UserLogin, RegistroConfirmar, RecuperarSolicitud, RecuperarConfirmar, CambiarContrasena  # MODIFICADO - SEGURIDAD
+from app.schemas.auth_schema import (  # MODIFICADO - SEGURIDAD
+    CambiarContrasena,
+    RecuperarConfirmar,
+    RecuperarSolicitud,
+    RegistroConfirmar,
+    UserLogin,
+    UserRegister,
+)
+from app.utils.auth import es_propietario, get_sesion_actual, get_usuario_actual
+from app.utils.response import response_error, response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/usuarios",
@@ -42,7 +48,7 @@ def iniciar_registro_usuario(
         )
     except ErrorVerificacion as error:
         return response_error(mensaje=error.mensaje, error=error.error, code=error.code)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return response_error(
             mensaje="No se pudo iniciar el registro",
             error="REGISTRATION_START_FAILED",
@@ -69,7 +75,7 @@ def registrar_usuario(
             code=error_verificacion.code
         )
 
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         if "unique constraint" in str(error).lower() or "correo" in str(error).lower():
             return response_error(
                 mensaje="El correo electrónico ya se encuentra registrado",
@@ -104,7 +110,7 @@ def login_usuario(
         )
     except ErrorVerificacion as error_verificacion:
         return response_error(mensaje=error_verificacion.mensaje, error=error_verificacion.error, code=error_verificacion.code)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al intentar iniciar sesión", error)
 
 # =========================================================
@@ -118,7 +124,7 @@ def logout_usuario(
     try:
         cerrar_sesion(db, usuario_actual["id_usuario"])
         return response_success(mensaje="Sesión cerrada", data=None, code=200)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al cerrar la sesión", error)
 
 # =========================================================
@@ -130,7 +136,7 @@ def renovar_token_usuario(sesion: dict = Depends(get_sesion_actual)):
         return response_success(mensaje="Token renovado", data=renovar_sesion(sesion), code=200)
     except ErrorVerificacion as error:
         return response_error(mensaje=error.mensaje, error=error.error, code=error.code)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al renovar la sesión", error)
 
 # =========================================================
@@ -155,7 +161,7 @@ def cambiar_contrasena_usuario(
         return response_success(mensaje="Contraseña actualizada", data=resultado, code=200)
     except ErrorVerificacion as error:
         return response_error(mensaje=error.mensaje, error=error.error, code=error.code)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al cambiar la contraseña", error)
 
 # =========================================================
@@ -176,7 +182,7 @@ def solicitar_recuperacion_usuario(
         )
     except ErrorVerificacion as error:
         return response_error(mensaje=error.mensaje, error=error.error, code=error.code)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return response_error(
             mensaje="No se pudo procesar la solicitud",
             error="RECOVERY_REQUEST_FAILED",
@@ -200,7 +206,7 @@ def confirmar_recuperacion_usuario(
         )
     except ErrorVerificacion as error:
         return response_error(mensaje=error.mensaje, error=error.error, code=error.code)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return response_error(
             mensaje="No se pudo actualizar la contraseña",
             error="RECOVERY_CONFIRM_FAILED",
@@ -239,5 +245,5 @@ def buscar_usuario(id_usuario: int, db: Session = Depends(get_db), usuario_actua
             data=usuario,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al obtener la información del usuario", error)

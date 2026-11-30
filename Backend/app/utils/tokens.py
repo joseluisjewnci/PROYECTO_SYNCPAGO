@@ -8,16 +8,15 @@ import hashlib
 import hmac
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 import jwt
 
-from app.config.settings import SECRET_KEY, JWT_ALGORITHM, TOKEN_MINUTOS
+from app.config.settings import JWT_ALGORITHM, SECRET_KEY, TOKEN_MINUTOS
 
 
 def crear_token(proposito: str, datos: dict, minutos: int = TOKEN_MINUTOS) -> str:
-    ahora = datetime.now(timezone.utc)
+    ahora = datetime.now(UTC)
     payload = dict(datos)
     payload["prop"] = proposito
     payload["iat"] = ahora
@@ -25,7 +24,7 @@ def crear_token(proposito: str, datos: dict, minutos: int = TOKEN_MINUTOS) -> st
     return jwt.encode(payload, SECRET_KEY, algorithm=JWT_ALGORITHM)
 
 
-def validar_token(token: Optional[str], proposito: str) -> Optional[dict]:
+def validar_token(token: str | None, proposito: str) -> dict | None:
     # Devuelve el contenido del token si es válido, no venció y es del propósito esperado.
     # Devuelve None en cualquier otro caso (firma falsa, vencido, otro propósito, vacío).
     if not isinstance(token, str) or not token.strip():
@@ -55,7 +54,7 @@ _PATRON_CODIGO = re.compile(r"^[0-9]{6}$")
 
 def generar_codigo() -> str:
     # secrets usa el generador criptográfico del sistema (random no es apto para esto)
-    return "{:06d}".format(secrets.randbelow(1000000))
+    return f"{secrets.randbelow(1000000):06d}"
 
 
 def generar_jti() -> str:
@@ -65,7 +64,7 @@ def generar_jti() -> str:
 
 def huella_codigo(proposito: str, correo: str, codigo: str, jti: str, extra: str = "") -> str:
     # proposito: "registro" o "recuperacion" -> un código de un proceso no sirve en el otro
-    mensaje = "|".join(["codigo", proposito, correo, codigo, jti, extra])
+    mensaje = f"codigo|{proposito}|{correo}|{codigo}|{jti}|{extra}"
     return hmac.new(SECRET_KEY.encode("utf-8"), mensaje.encode("utf-8"), hashlib.sha256).hexdigest()
 
 

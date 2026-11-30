@@ -1,7 +1,10 @@
 from datetime import date
-from sqlalchemy import Column, BigInteger, Date, Numeric, ForeignKey
+
+from sqlalchemy import BigInteger, Column, Date, ForeignKey, Numeric
 from sqlalchemy.orm import relationship
+
 from app.config.database import Base
+
 
 class Finanzas(Base):
     __tablename__ = "finanzas"

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.config.database import get_db
 from app.controllers.auditoria_controller import listar_eventos
 from app.utils.auth import get_usuario_actual
-from app.utils.response import response_success, response_error_servidor
+from app.utils.response import response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/seguridad",
@@ -21,6 +21,6 @@ def eventos_de_mi_cuenta(
     # Actividad reciente de LA CUENTA de la sesión: inicios de sesión, intentos fallidos, cambios de contraseña, vinculaciones
     try:
         return response_success(mensaje="Actividad de seguridad", data=listar_eventos(db, usuario_actual["id_usuario"], limite), code=200)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar la actividad de seguridad", error)
 

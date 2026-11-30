@@ -1,4 +1,3 @@
-from typing import List
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -6,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.config.settings import ZONA_HORARIA  # MODIFICADO - ZONA HORARIA
 
 
-def listar_eventos(db: Session, id_usuario: int, limite: int = 20) -> List[dict]:
+def listar_eventos(db: Session, id_usuario: int, limite: int = 20) -> list[dict]:
     # Solo los eventos DE ESTE usuario, del más reciente al más antiguo
     limite = max(1, min(int(limite), 100))
     filas = db.execute(

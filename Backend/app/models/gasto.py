@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import Column, BigInteger, Numeric, TIMESTAMP, ForeignKey, Enum
+
+from sqlalchemy import TIMESTAMP, BigInteger, Column, Enum, ForeignKey, Numeric
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 

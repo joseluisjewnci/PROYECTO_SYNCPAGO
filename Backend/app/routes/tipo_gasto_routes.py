@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
+
 from app.config.database import get_db
-from app.utils.auth import get_usuario_actual, es_propietario
 from app.controllers.tipo_gasto_controller import (
+    crear_categoria,
     obtener_categorias_usuario,
-    crear_categoria
 )
 from app.controllers.usuario_controller import obtener_usuario
-from app.utils.response import response_success, response_error, response_error_servidor
+from app.utils.auth import es_propietario, get_usuario_actual
+from app.utils.response import response_error, response_error_servidor, response_success
 
 router = APIRouter(
     prefix="/tipo-gasto",
@@ -36,7 +37,7 @@ def listar_categorias(id_usuario: int, db: Session = Depends(get_db), usuario_ac
             data=categorias,
             code=200
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al listar las categorías", error)
 
 # =========================================================
@@ -46,7 +47,7 @@ def listar_categorias(id_usuario: int, db: Session = Depends(get_db), usuario_ac
 def registrar_categoria(
     id_usuario: int,
     detalle: str,
-    clase: str = None,
+    clase: str | None = None,
     db: Session = Depends(get_db),usuario_actual: dict = Depends(get_usuario_actual)
 ):
     try:
@@ -73,5 +74,5 @@ def registrar_categoria(
             error=str(error),
             code=422
         )
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al crear la categoría", error)

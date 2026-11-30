@@ -31,7 +31,7 @@ def llamar_api(metodo: str, datos: dict, espera: int = 15) -> dict:
         raise RuntimeError("Telegram respondió HTTP " + str(error.code)) from None
 
 
-def enviar_mensaje(chat_id: int, texto: str, teclado: dict = None) -> None:
+def enviar_mensaje(chat_id: int, texto: str, teclado: dict | None = None) -> None:
     datos = {"chat_id": chat_id, "text": texto}
     if teclado is not None:
         datos["reply_markup"] = teclado

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, String, ForeignKey, Enum
+from sqlalchemy import BigInteger, Column, Enum, ForeignKey, String
 from sqlalchemy.orm import relationship
 
 from app.config.database import Base

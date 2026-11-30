@@ -6,14 +6,23 @@
 #                       Solo para pruebas locales; en producción debe ser smtp.
 import html
 import json
-import urllib.error
-import urllib.request
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 
-from app.config.settings import EMAIL_MODO, EMAIL_REMITENTE, EMAIL_REMITENTE_NOMBRE, BREVO_API_KEY, SMTP_HOST, SMTP_PORT, SMTP_USUARIO, SMTP_CONTRASENA # MODIFICADO - CORREO HTTPS
+from app.config.settings import (  # MODIFICADO - CORREO HTTPS
+    BREVO_API_KEY,
+    EMAIL_MODO,
+    EMAIL_REMITENTE,
+    EMAIL_REMITENTE_NOMBRE,
+    SMTP_CONTRASENA,
+    SMTP_HOST,
+    SMTP_PORT,
+    SMTP_USUARIO,
+)
 
 BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
@@ -47,7 +56,7 @@ def plantilla_codigo(titulo: str, introduccion: str, codigo: str, minutos: int) 
     return texto, pagina
 
 
-def _enviar_por_brevo(destino: str, asunto: str, cuerpo: str, cuerpo_html: str = None) -> None:
+def _enviar_por_brevo(destino: str, asunto: str, cuerpo: str, cuerpo_html: str | None = None) -> None:
     # API HTTPS (puerto 443): Render gratis bloquea los puertos SMTP, esta vía no. Sin librerías nuevas.
     # Brevo pide UNO de htmlContent, textContent o templateId por petición: se envía el HTML si existe, si no el texto
     datos = {"sender": {"name": EMAIL_REMITENTE_NOMBRE, "email": EMAIL_REMITENTE}, "to": [{"email": destino}], "subject": asunto}
@@ -65,7 +74,7 @@ def _enviar_por_brevo(destino: str, asunto: str, cuerpo: str, cuerpo_html: str =
         raise RuntimeError("Brevo rechazó el envío (HTTP " + str(error.code) + ")") from None
 
 
-def enviar_correo(destino: str, asunto: str, cuerpo: str, cuerpo_html: str = None) -> None:
+def enviar_correo(destino: str, asunto: str, cuerpo: str, cuerpo_html: str | None = None) -> None:
     if EMAIL_MODO == "consola":
         print("[CORREO SIMULADO] Para:", destino, "| Asunto:", asunto)
         print(cuerpo)

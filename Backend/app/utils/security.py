@@ -53,7 +53,7 @@ def _verificar_pbkdf2(stored_password: str, provided_password: str) -> bool:
         new_key = hashlib.pbkdf2_hmac('sha256', provided_password.encode('utf-8'), salt, 100000)
         # Comparamos en tiempo constante (evita ataques de temporización)
         return hmac.compare_digest(new_key, key)
-    except Exception:
+    except ValueError:
         return False
 
 
@@ -112,4 +112,3 @@ def generar_sesion_id() -> str:
 def hash_sesion_id(sesion_id: str) -> str:
     # En la BD solo se guarda el hash SHA-256 (64 caracteres hex) del sid, nunca el sid
     return hashlib.sha256(sesion_id.encode("utf-8")).hexdigest()
-

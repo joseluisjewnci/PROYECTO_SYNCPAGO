@@ -8,7 +8,7 @@
 #  3) Los eventos de seguridad se eliminan a los 90 días de su creación.
 # Todo se decide con fechas guardadas en la base de datos (no con "veces que corrió la tarea"):
 # si el servidor estuvo apagado, la siguiente ejecución recupera lo pendiente y repetir una ejecución no hace daño.
-from typing import Callable, Optional
+from collections.abc import Callable
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -50,7 +50,7 @@ def _texto_aviso(nombre: str, fecha_limite) -> str:
 # ---------------------------------------------------------
 # 1) AVISO DE INACTIVIDAD
 # ---------------------------------------------------------
-def avisar_inactivos(db: Session, enviar: Optional[Callable] = None, simulacion: bool = MANTENIMIENTO_SIMULACION) -> dict:
+def avisar_inactivos(db: Session, enviar: Callable | None = None, simulacion: bool = MANTENIMIENTO_SIMULACION) -> dict:
     # Cuentas con INACTIVIDAD_DIAS sin login y que todavía no tienen aviso
     enviar = enviar or _enviar
     filas = db.execute(
@@ -70,7 +70,7 @@ def avisar_inactivos(db: Session, enviar: Optional[Callable] = None, simulacion:
         u = dict(fila._mapping)
         try:
             enviar(u["correo"], "Tu cuenta de SYNCPAGO será eliminada por inactividad", _texto_aviso(u["nombre"], u["fecha_limite"]))
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             # Si el correo no salió NO se marca el aviso: los 15 días no empiezan a contar y se reintenta en la próxima ejecución
             resumen["fallidos"] += 1
             print("Mantenimiento: no se pudo enviar un aviso de inactividad:", type(error).__name__)
@@ -105,7 +105,7 @@ def _desconectar_google_si_aplica(db: Session, id_usuario: int) -> None:
         from app.controllers.notificacion_controller import desconectar_google
 
         desconectar_google(db, id_usuario)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         print("Mantenimiento: no se pudo desconectar Google Calendar de una cuenta inactiva:", type(error).__name__)
 
 
@@ -172,7 +172,7 @@ def ejecutar_mantenimiento(db: Session, simulacion: bool = MANTENIMIENTO_SIMULAC
     for nombre, paso in (("avisos", avisar_inactivos), ("eliminacion", eliminar_inactivos), ("eventos", purgar_eventos)):
         try:
             resultado[nombre] = paso(db, simulacion=simulacion)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             db.rollback()
             resultado[nombre] = {"error": type(error).__name__}
             print("Mantenimiento: falló el paso", nombre, "-", type(error).__name__)

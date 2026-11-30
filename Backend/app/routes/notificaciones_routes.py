@@ -1,4 +1,3 @@
-from typing import Optional
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
@@ -8,20 +7,20 @@ from app.config.database import get_db
 from app.config.settings import FRONTEND_URL
 from app.controllers.notificacion_controller import (
     ErrorNotificacion,
-    obtener_estado,
-    guardar_preferencias,
-    crear_enlace_telegram,
     cambiar_activo_telegram,
+    completar_conexion_google,
+    crear_enlace_telegram,
+    desconectar_google,
     desvincular_telegram,
     enviar_prueba_telegram,
+    guardar_preferencias,
     iniciar_conexion_google,
-    completar_conexion_google,
-    desconectar_google,
+    obtener_estado,
     programar_sincronizacion_total,
 )
 from app.schemas.notificacion_schema import PreferenciasEntrada
 from app.utils.auth import get_usuario_actual
-from app.utils.response import response_success, response_error, response_error_servidor
+from app.utils.response import response_error, response_error_servidor, response_success
 
 # Todas las rutas (salvo el retorno de Google) exigen sesión y trabajan SOLO con el usuario de la sesión.
 router = APIRouter(
@@ -40,7 +39,7 @@ def estado_notificaciones(db: Session = Depends(get_db), usuario_actual: dict = 
         return response_success(mensaje="Estado de notificaciones", data=obtener_estado(db, usuario_actual["id_usuario"]), code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al consultar las notificaciones", error)
 
 
@@ -51,7 +50,7 @@ def actualizar_preferencias(datos: PreferenciasEntrada, db: Session = Depends(ge
         return response_success(mensaje="Preferencias guardadas", data={"clases": clases}, code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("Error al guardar las preferencias", error)
 
 
@@ -62,7 +61,7 @@ def vincular_telegram_usuario(db: Session = Depends(get_db), usuario_actual: dic
         return response_success(mensaje="Abre el enlace en Telegram y pulsa Iniciar", data=crear_enlace_telegram(db, usuario_actual["id_usuario"]), code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo generar el enlace de Telegram", error)
 
 
@@ -73,7 +72,7 @@ def activar_telegram(db: Session = Depends(get_db), usuario_actual: dict = Depen
         return response_success(mensaje="Avisos por Telegram activados", data=None, code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo activar Telegram", error)
 
 
@@ -84,7 +83,7 @@ def desactivar_telegram(db: Session = Depends(get_db), usuario_actual: dict = De
         return response_success(mensaje="Avisos por Telegram desactivados", data=None, code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo desactivar Telegram", error)
 
 
@@ -95,7 +94,7 @@ def probar_telegram(db: Session = Depends(get_db), usuario_actual: dict = Depend
         return response_success(mensaje="Te enviamos un mensaje de prueba", data=None, code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo enviar el mensaje de prueba", error)
 
 
@@ -104,7 +103,7 @@ def desvincular_telegram_usuario(db: Session = Depends(get_db), usuario_actual: 
     try:
         desvincular_telegram(db, usuario_actual["id_usuario"])
         return response_success(mensaje="Telegram desvinculado", data=None, code=200)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo desvincular Telegram", error)
 
 
@@ -115,15 +114,15 @@ def iniciar_google(usuario_actual: dict = Depends(get_usuario_actual)):
         return response_success(mensaje="Autoriza el acceso en Google", data=iniciar_conexion_google(usuario_actual["id_usuario"]), code=200)
     except ErrorNotificacion as error:
         return _error(error)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo iniciar la conexión con Google", error)
 
 
 @router.get("/google/callback")
 def retorno_google(
-    code: Optional[str] = None,
-    state: Optional[str] = None,
-    error: Optional[str] = None,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
     db: Session = Depends(get_db)
 ):
     # Aquí vuelve el NAVEGADOR desde Google (no lleva el token de sesión): la identidad sale del "state" firmado.
@@ -135,7 +134,7 @@ def retorno_google(
         return RedirectResponse(destino + "?google=ok", status_code=303)
     except ErrorNotificacion as fallo:
         print("Google Calendar: conexión rechazada:", fallo.error)
-    except Exception as fallo:
+    except Exception as fallo:  # noqa: BLE001
         print("Google Calendar: error al conectar:", type(fallo).__name__)
     return RedirectResponse(destino + "?google=error", status_code=303)
 
@@ -151,5 +150,5 @@ def desconectar_google_usuario(db: Session = Depends(get_db), usuario_actual: di
     try:
         desconectar_google(db, usuario_actual["id_usuario"])
         return response_success(mensaje="Google Calendar desconectado", data=None, code=200)
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return response_error_servidor("No se pudo desconectar Google Calendar", error)

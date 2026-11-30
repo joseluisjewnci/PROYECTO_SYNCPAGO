@@ -19,7 +19,7 @@ def obtener_categorias_usuario(db: Session, id_usuario: int):
 # =========================================================
 # CREAR UNA NUEVA CATEGORÍA (TIPO DE GASTO)
 # =========================================================
-def crear_categoria(db: Session, id_usuario: int, detalle: str, clase: str = None):
+def crear_categoria(db: Session, id_usuario: int, detalle: str, clase: str | None = None):
     if clase is not None and clase not in CLASES_VALIDAS:
         raise ValueError(
             f"La clase '{clase}' no es válida. Debe ser una de: {', '.join(CLASES_VALIDAS)}"

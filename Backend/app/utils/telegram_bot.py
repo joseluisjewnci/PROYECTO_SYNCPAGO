@@ -37,7 +37,11 @@ def procesar_actualizacion(update: dict) -> None:
     texto = (mensaje.get("text") or "").strip()
     # Se importa aquí para que el bot no cree una dependencia circular al cargar el módulo
     from app.config.database import SessionLocal
-    from app.controllers.notificacion_controller import desactivar_telegram_por_chat, procesar_contacto_telegram, vincular_telegram
+    from app.controllers.notificacion_controller import (
+        desactivar_telegram_por_chat,
+        procesar_contacto_telegram,
+        vincular_telegram,
+    )
 
     contacto = mensaje.get("contact")
     if contacto:
@@ -97,9 +101,9 @@ def _bucle() -> None:
                 offset = update["update_id"] + 1
                 try:
                     procesar_actualizacion(update)
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001
                     print("Telegram: error procesando un mensaje:", type(error).__name__)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001
             # Se imprime solo el tipo de error: el mensaje podría contener el token del bot
             print("Telegram: error de conexión:", type(error).__name__)
             time.sleep(5)

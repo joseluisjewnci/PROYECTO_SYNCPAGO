@@ -7,9 +7,10 @@
 # barrera analítica que garantiza la integridad y seguridad de los datos [3].
 # ==============================================================================
 
-from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
-from typing import Optional
+
+from pydantic import BaseModel, Field, field_validator
+
 
 class PagoBase(BaseModel):
     """
@@ -85,7 +86,6 @@ class PagoCreate(PagoBase):
     Nota de automatización: El trigger físico en PostgreSQL se activa inmediatamente 
     después de este insert para crear la trazabilidad y el recordatorio [7].
     """
-    pass
 
 
 class PagoResponse(PagoBase):
